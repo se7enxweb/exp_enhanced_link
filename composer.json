@@ -1,7 +1,7 @@
 {
     "name": "se7enxweb/exp_enhanced_link",
     "description": "Enhanced Link eZ4 datatype for Exponential 6.x, ported from the Netgen Ibexa field type.",
-    "type": "ezpublish-legacy-extension",
+    "type": "exponential-extension",
     "keywords": [
         "Exponential",
         "eZPublish",
@@ -23,12 +23,13 @@
     "require": {
         "php": "^8.0 || ^8.1 || ^8.2 || ^8.3 || ^8.4",
         "ext-json": "*",
-        "se7enxweb/exponential-legacy-installer": "*"
+        "se7enxweb/exponential-legacy-installer": "^2.2.6"
     },
     "suggest": {
         "ext-intl": "Used by eZLocale and i18n helpers in the admin interface"
     },
     "extra": {
+        "exponential-extension-name": "exp_enhanced_link",
         "ezpublish-legacy-extension-name": "exp_enhanced_link"
     }
 }
