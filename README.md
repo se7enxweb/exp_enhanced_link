@@ -53,3 +53,5 @@ See http://www.gnu.org/licenses/ for the full license text.
 ## Author
 
 Developed and maintained by **7x** — https://se7enx.com
+
+**Official status:** Officially Supported for Exponential 6.

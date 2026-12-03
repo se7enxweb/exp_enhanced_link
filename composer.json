@@ -29,6 +29,7 @@
         "ext-intl": "Used by eZLocale and i18n helpers in the admin interface"
     },
     "extra": {
+        "exponential": { "status": "supported" },
         "exponential-extension-name": "exp_enhanced_link",
         "ezpublish-legacy-extension-name": "exp_enhanced_link"
     }
