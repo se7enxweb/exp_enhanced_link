@@ -155,6 +155,56 @@ class ngEnhancedLinkType extends eZDataType
         }
     }
 
+    /**
+     * Adds the remote id of the target to an internal link: the id is this
+     * installation's own, and names another object, or none, elsewhere.
+     */
+    public function serializeContentObjectAttribute( $package, $objectAttribute )
+    {
+        $node = parent::serializeContentObjectAttribute( $package, $objectAttribute );
+
+        $data = $this->decodeValue( $objectAttribute );
+        if ( !is_array( $data ) || ( isset( $data['type'] ) && $data['type'] === 'external' ) || empty( $data['id'] ) )
+            return $node;
+
+        $target = eZContentObject::fetch( (int) $data['id'] );
+        $textNode = $node->getElementsByTagName( 'text' )->item( 0 );
+        if ( !$target instanceof eZContentObject || $textNode === null )
+            return $node;
+
+        $data['remote_id'] = (string) $target->attribute( 'remote_id' );
+        $textNode->textContent = json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+
+        return $node;
+    }
+
+    /**
+     * Sets the id of an internal link that names its target by remote id to
+     * the id the target has here. Runs after all objects of the package are
+     * created, so a link to a later object is resolved too. The remote id
+     * stays in the value.
+     */
+    public function postUnserializeContentObjectAttribute( $package, $objectAttribute )
+    {
+        $data = $this->decodeValue( $objectAttribute );
+        if ( !is_array( $data ) || empty( $data['remote_id'] ) || ( isset( $data['type'] ) && $data['type'] === 'external' ) )
+            return false;
+
+        $target = eZContentObject::fetchByRemoteID( (string) $data['remote_id'] );
+        if ( !$target instanceof eZContentObject )
+        {
+            eZDebug::writeWarning( "The target '" . $data['remote_id'] . "' of the enhanced link in attribute " .
+                                   $objectAttribute->attribute( 'id' ) . ' does not exist', __METHOD__ );
+            return false;
+        }
+
+        $data['id'] = (int) $target->attribute( 'id' );
+        $objectAttribute->setAttribute( 'data_text', json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+        $this->updateSortKey( $objectAttribute, $data );
+
+        return true;
+    }
+
     public function storeObjectAttribute( $contentObjectAttribute )
     {
         $data = $this->decodeValue( $contentObjectAttribute );
