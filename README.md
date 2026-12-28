@@ -41,6 +41,25 @@ php bin/php/ezpgenerateautoloads.php -e
 php bin/php/ezcache.php --clear-all --allow-root-user
 ```
 
+## Updating: register the URLs of stored links
+
+Every stored version of an external link has a row in `ezurl_object_link`, so its
+URL is not removed while the link uses it. Links stored by version 1.0.12 or
+earlier have no row. Add them once, from the root of the installation:
+
+```bash
+# Count only, this is the default (--dry-run)
+php extension/exp_enhanced_link/bin/php/registerurls.php
+
+# Add the missing rows
+php extension/exp_enhanced_link/bin/php/registerurls.php --write
+```
+
+The script covers all stored versions in batches (`--batch-size`, default 500)
+and can run again without adding a row twice. It never changes a field value or a
+URL. A link whose URL no longer exists is listed and stays as it is. A link that
+states its URL only as text needs no row; it gets one when it is stored again.
+
 ## License
 
 This program is free software; you can redistribute it and/or modify it under
