@@ -12,3 +12,6 @@ permissions:
 jobs:
   extension:
     uses: se7enxweb/.github/.github/workflows/extension-ci.yml@main
+    with:
+      php-versions: '7.4 8.0 8.1 8.2 8.3 8.4 8.5 8.6'
+      test-command: php tests/ngenhancedlink_url_links_test.php && php tests/ngenhancedlink_register_urls_test.php

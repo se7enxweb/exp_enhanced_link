@@ -210,8 +210,53 @@ class ngEnhancedLinkType extends eZDataType
         $data = $this->decodeValue( $contentObjectAttribute );
         if ( is_array( $data ) )
         {
+            $data = $this->registerExternalURL( $contentObjectAttribute, $data );
             $this->updateSortKey( $contentObjectAttribute, $data );
         }
+    }
+
+    /**
+     * Links the stored version to the URL it uses, as the URL datatype does. Without its row in ezurl_object_link the
+     * URL counts as unused, and is removed as soon as the last other field that uses it no longer does.
+     */
+    public function postStore( $contentObjectAttribute )
+    {
+        $attributeID = (int) $contentObjectAttribute->attribute( 'id' );
+        $version = (int) $contentObjectAttribute->attribute( 'version' );
+        if ( $attributeID <= 0 )
+            return;
+
+        $urlID = $this->externalURLID( $this->decodeValue( $contentObjectAttribute ) );
+        // A URL that does not exist gets no row
+        $wanted = $urlID > 0 && eZURL::fetch( $urlID ) instanceof eZURL ? array( $urlID ) : array();
+        $linked = array_map( 'intval', (array) eZURLObjectLink::fetchLinkList( $attributeID, $version, false ) );
+        if ( $linked === $wanted )
+            return;
+
+        $db = eZDB::instance();
+        $db->begin();
+        try
+        {
+            eZURLObjectLink::removeURLlinkList( $attributeID, $version );
+            foreach ( $wanted as $id )
+                eZURLObjectLink::create( $id, $attributeID, $version )->store();
+        }
+        catch ( Throwable $e )
+        {
+            if ( $db->transactionCounter() > 0 )
+                $db->rollback();
+            throw $e;
+        }
+        $db->commit();
+    }
+
+    /**
+     * Removes the links of a version, or of all versions, to their URLs. The URLs stay: enhanced links stored before
+     * their URLs were registered can still use them.
+     */
+    public function deleteStoredObjectAttribute( $contentObjectAttribute, $version = null )
+    {
+        eZURLObjectLink::removeURLlinkList( $contentObjectAttribute->attribute( 'id' ), $version ? $version : false );
     }
 
     public function objectAttributeContent( $contentObjectAttribute )
@@ -312,6 +357,29 @@ class ngEnhancedLinkType extends eZDataType
 
         $data = json_decode( $text, true );
         return is_array( $data ) ? $data : null;
+    }
+
+    /**
+     * Gives a link that states its URL as text the id of that URL in ezurl.
+     */
+    protected function registerExternalURL( $contentObjectAttribute, $data )
+    {
+        if ( !isset( $data['type'], $data['url'] ) || $data['type'] !== 'external' || !is_string( $data['url'] ) || trim( $data['url'] ) === '' )
+            return $data;
+
+        $urlID = (int) eZURL::registerURL( $data['url'] );
+        if ( $urlID > 0 && ( !isset( $data['id'] ) || $data['id'] !== $urlID ) )
+        {
+            $data['id'] = $urlID;
+            $contentObjectAttribute->setAttribute( 'data_text', json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+        }
+
+        return $data;
+    }
+
+    protected function externalURLID( $data )
+    {
+        return is_array( $data ) && isset( $data['type'], $data['id'] ) && $data['type'] === 'external' ? (int) $data['id'] : 0;
     }
 
     protected function updateSortKey( $contentObjectAttribute, $data )
